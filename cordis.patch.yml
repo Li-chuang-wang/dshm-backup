@@ -1,5 +1,8 @@
 # 组合包配置层：把 dshm-backup 插件行插入 profile。
-# 用户仍可在自己 profile 的 cordis.patch.yml 用同一 id 覆盖（例如加 config）。
+# 默认把备份写进工作区下的 DSHM备份/ 文件夹（相对路径按会话工作区解析）。
+# 用户仍可在自己 profile 的 cordis.patch.yml 用同一 id 覆盖（例如改 destination）。
 - insert:
     - id: dshm-backup
       name: dshm-backup
+      config:
+        destination: DSHM备份
