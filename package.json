@@ -1,0 +1,22 @@
+{
+  "name": "dshm-backup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DSHM 备份插件：把 DSHM 数据目录（会话/技能/配置）打包成可校验、可恢复的 tar.gz，模型侧工具名 dshm_backup。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "license": "MIT"
+}
