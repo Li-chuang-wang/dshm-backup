@@ -1,0 +1,5 @@
+# 组合包配置层：把 dshm-backup 插件行插入 profile。
+# 用户仍可在自己 profile 的 cordis.patch.yml 用同一 id 覆盖（例如加 config）。
+- insert:
+    - id: dshm-backup
+      name: dshm-backup
