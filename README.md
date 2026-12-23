@@ -52,6 +52,22 @@ dshm-backup-20261207-190500[-label].md       人读的说明：大小 / SHA-256 
   只给恢复步骤，**绝不自动覆盖正在使用的 `$DSH_HOME`**；
 - `prune`：按保留份数清理旧备份（连同说明 `.md`）。
 
+## 界面按钮与用户命令
+
+除了模型工具，插件还提供一条不经模型的手动通道：
+
+- **「手动备份」按钮**：装好后 Web 界面会话标题旁会多一个「💾 手动备份」按钮（注册在
+  `conversation.session.header.actions` slot）。点击即备份一次 `data` 范围，完成后显示
+  「已备份」或「备份失败」，失败原因在提示里。
+- **`/dshm-backup` 用户命令**：在输入框里直接敲 `/dshm-backup` 回车也触发同一次备份。
+  这是 Host 侧的 `commands` 用户命令（不进入模型请求、不产生用户消息，只在会话日志里
+  留下一对 `command/run` / `command/done` 记录）。
+
+两者都调用与 `dshm_backup(action: "create")` 相同的备份核心，输出到默认的 `DSHM备份`
+目录（可被 `config.destination` 覆盖）。按钮是浏览器半侧插件（`lib/client.js`，声明在
+`package.json` 的 `dsh.client` + `exports["./client"]`），有 `dsh.commands` 服务；
+没有 commands 服务的环境里工具仍照常可用。
+
 ## 安装
 
 ```sh
@@ -61,6 +77,16 @@ DSHM_HOME=/data/storage/el2/base/haps/entry/files/dsh/home sh install-dshm-backu
 脚本做三件事：把包复制到 `$DSHM_HOME/profiles/ondevice/node_modules/dshm-backup`、
 放开读权限、在用户层 patch `$DSHM_HOME/cordis.patch.yml` 追加一行 `insert`
 （已存在则跳过）。跑完重启 DSHM 应用生效。
+
+也可以直接在 Web 界面「插件 → 添加插件 → 安装第三方插件」里填：
+
+```text
+github:Li-chuang-wang/dshm-backup
+```
+
+装好后重启 DSHM。本仓库的 `cordis.patch.yml` 是组合包配置层，默认
+`config.destination: DSHM备份`（相对路径按会话工作区解析），带界面的 DSH 会同时加载
+`lib/client.js` 里的「手动备份」按钮。
 
 想改默认值（例如默认范围、保留份数、输出目录），在用户层 patch 的那一行上加 `config`：
 
@@ -82,8 +108,12 @@ DSHM_HOME=/data/storage/el2/base/haps/entry/files/dsh/home sh install-dshm-backu
 
 ## 实现要点
 
-- `lib/index.js`：工具注册与动作分派，参数/输出 schema；`inject = ['tools']`，
+- `lib/index.js`：工具注册与动作分派，参数/输出 schema；`inject = ['tools', 'commands']`
+  （`commands` 用于注册 `/dshm-backup` 用户命令，注册失败只打警告不拖垮工具），
   工作目录服务用 `ctx.get('workingDirectory')` 判空取（拿不到就退回 `process.cwd()`，不让插件 pending）。
+- `lib/client.js`：浏览器半侧（lazy-CJS 工厂，`window.__ModuleLoader__.load({ id: 'dshm-backup', factory })`），
+  在会话标题旁注册「手动备份」按钮；点击后经 `ctx.remote.commands.execute(sessionId, '/dshm-backup', [])`
+  调用 Host，`inject = ['slots', 'remote', 'remote.commands']`。
 - `lib/backup.js`：备份核心（范围定义、排除规则、暂存复制、manifest、tar.gz、校验、恢复、清理），
   与 Cordis 解耦，纯函数便于单测。
 - `lib/vendor/tar.min.js`：随包携带的 `tar@7.5.23` ESM 构建（BlueOak-1.0.0，见
